@@ -56,6 +56,8 @@ section{margin-top:28px}
 .tile:has([aria-pressed=true]){box-shadow:0 0 0 3px var(--ink)}
 .tile .ed{position:absolute;right:4px;top:4px;width:44px;height:44px;padding:0;border:0;background:none}
 .tile .ed svg{width:30px;height:30px;padding:7px;border-radius:50%;background:#fff;color:#111;box-shadow:0 0 0 1px #0005}
+#fold{width:100%;justify-content:space-between;text-align:left;padding:12px 16px;border-radius:10px}#fold small{display:block;font-weight:400}#fold .h{font-size:25px;font-stretch:78%;font-weight:750;line-height:1.1}.go{display:flex;align-items:center;gap:8px;flex:none}[aria-expanded=true] .go svg{transform:rotate(180deg)}
+#mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mini i{width:30px;height:30px;border-radius:5px;box-shadow:inset 0 0 0 1px #8888}#shelfbox{margin-top:12px}
 #hist button{width:44px;padding:0}
 .rc{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:8px;padding:10px 14px;margin-bottom:8px}
 dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);width:min(460px,calc(100vw - 24px));padding:20px}
@@ -94,9 +96,10 @@ footer{padding:24px 0 40px}a{color:inherit}
   </div></div>
 </div>
 
-<section><div class="shead"><div><h2>Meine Farben</h2><p class="mut" id="cnt"></p></div>
- <div class="row"><input id="q" type="search" placeholder="Name oder Nummer" aria-label="Farbe suchen" style="width:180px"><span class="row" id="tabs"></span></div></div>
- <div id="shelf"></div><p id="none" class="mut" hidden>Keine Farbe gefunden.</p></section>
+<section><button id="fold" aria-expanded="false" aria-controls="shelfbox"><span><span class="h">Meine Farben</span><small id="cnt"></small></span><span class="go"><span id="foldt">Ausklappen</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button>
+ <div id="mini"></div>
+ <div id="shelfbox" hidden><div class="shead"><div class="row"><input id="q" type="search" placeholder="Name oder Nummer" aria-label="Farbe suchen" style="width:180px"><span class="row" id="tabs"></span></div></div>
+ <div id="shelf"></div><p id="none" class="mut" hidden>Keine Farbe gefunden.</p><button id="fold2" style="width:100%;margin-top:12px">Einklappen</button></div></section>
 
 <section><div class="shead"><h2>Gespeicherte Rezepte</h2><div class="row"><small id="sync"></small><button id="exp">Daten sichern</button><label class="btn">Daten laden<input id="imp" type="file" accept=".json,application/json" class="vh"></label></div></div><div id="recs"></div></section>
 
@@ -606,7 +609,7 @@ const dec = () => S.step === 0.1 ? 1 : S.step === 0.01 ? 2 : 3;
 function word(e) { return e < 1 ? 'Praktisch identisch' : e < 2 ? 'Sehr nah dran' : e < 4 ? 'Leicht sichtbarer Unterschied' : e < 8 ? 'Deutlicher Unterschied' : 'Mit deinen Farben nicht erreichbar'; }
 function show() {
   cur = res[sel] || null; const pm = $('pm'); for (const b of ['save', 'copy', 'fix']) $(b).disabled = !cur;
-  if (!cur) { pm.style.background = 'var(--line)'; pm.style.color = 'var(--ink)'; pm.querySelector('b').textContent = '–'; $('verdict').textContent = 'Wähle unten mindestens eine Farbe aus, die du hast.'; $('alts').innerHTML = $('bar').innerHTML = $('items').innerHTML = ''; return; }
+  if (!cur) { pm.style.background = 'var(--line)'; pm.style.color = 'var(--ink)'; pm.querySelector('b').textContent = '–'; $('verdict').textContent = 'Wähle unter „Meine Farben“ mindestens eine Farbe aus, die du hast.'; $('alts').innerHTML = $('bar').innerHTML = $('items').innerHTML = ''; return; }
   pm.style.background = cur.hex; pm.style.color = onCol(cur.hex); pm.querySelector('b').textContent = cur.hex;
   $('verdict').textContent = word(cur.e) + ' (berechnete Abweichung ΔE ' + num(cur.e, 1) + ')';
   $('alts').innerHTML = res.length > 1 ? res.map((r, i) => `<button data-i="${i}" aria-pressed="${i === sel}">${r.items.length} ${r.items.length > 1 ? 'Farben' : 'Farbe'} · ΔE ${num(r.e, 1)}</button>`).join('') : '';
@@ -645,15 +648,22 @@ $('copy').onclick = async e => { const pc = pct(cur.items, cur.units), b = e.cur
 let tab = 'S', edit = null; const TABS = [['M', 'Ausgewählt'], ['S', 'Standard'], ['C', 'Collector'], ['N', 'Neon']];
 const hueKey = p => { const l = M.hexLab(p.hex0), c = Math.hypot(l[1], l[2]); return c < 9 ? 1000 - l[0] : Math.round(((Math.atan2(l[2], l[1]) * 57.3 + 380) % 360) / 25) * 25 + (100 - l[0]) / 10; };
 const SORT = ALL.slice().sort((a, b) => hueKey(a) - hueKey(b));
+let unfolded = false;
+function count() {
+  const own = S.owned.filter(i => BY[i]); $('cnt').textContent = `${own.length} ausgewählt` + (unfolded ? '. Tippe an, was du zu Hause hast.' : '');
+  $('mini').innerHTML = unfolded ? '' : SORT.filter(p => own.includes(p.id)).map(p => { const h = S.ov[p.id]?.h || ''; return `<i style="background:${isHex(h) ? h : p.hex0}" title="${esc(p.name)}"></i>`; }).join('');
+}
+function fold(on) { unfolded = on; $('shelfbox').hidden = !on; $('fold').setAttribute('aria-expanded', on); $('foldt').textContent = on ? 'Einklappen' : 'Ausklappen'; count(); }
+$('fold').onclick = () => fold(!unfolded); $('fold2').onclick = () => { fold(false); $('fold').scrollIntoView({ block: 'center' }); $('fold').focus({ preventScroll: true }); };
 function shelf() {
   const q = $('q').value.trim().toLowerCase(), L = SORT.filter(p => q ? (p.name + ' ' + p.id).toLowerCase().includes(q) : tab === 'M' ? S.owned.includes(p.id) : p.t === tab);
   $('tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}" aria-pressed="${!q && t[0] === tab}">${t[1]}</button>`).join('');
-  const own = S.owned.filter(i => BY[i]).length; $('cnt').textContent = `${own} ausgewählt. Tippe an, was du zu Hause hast.`; $('none').hidden = L.length > 0;
+  count(); $('none').hidden = L.length > 0;
   $('shelf').innerHTML = L.map(p => { const o = S.ov[p.id] || {}; return `<div class="tile"><button class="t" data-id="${p.id}" aria-pressed="${S.owned.includes(p.id)}"><u style="background:${isHex(o.h || '') ? o.h : p.hex0}"></u><span>${esc(p.name)}<br><small>Nr. ${p.id}${o.h ? ', kalibriert' : ''}</small></span></button><span class="on" aria-hidden="true">✓</span><button class="ed" data-e="${p.id}" aria-label="${esc(p.name)} anpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button></div>`; }).join('');
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('q').value = ''; shelf(); } }; $('q').oninput = shelf;
 $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.e) return openEdit(b.dataset.e);
-  const id = b.dataset.id, on = S.owned.includes(id); S.owned = on ? S.owned.filter(x => x !== id) : [...S.owned, id]; b.setAttribute('aria-pressed', !on); $('cnt').textContent = `${S.owned.length} ausgewählt. Tippe an, was du zu Hause hast.`; forced = null; saveSet('owned'); go(); };
+  const id = b.dataset.id, on = S.owned.includes(id); S.owned = on ? S.owned.filter(x => x !== id) : [...S.owned, id]; b.setAttribute('aria-pressed', !on); count(); forced = null; saveSet('owned'); go(); };
 const k2s = v => 2 ** v;
 function drawEdit() { const h = fixHex($('dph').value); if (h) $('dps').style.background = h; $('dpv').textContent = num(k2s(+$('dpk').value), 2) + '×'; }
 function openEdit(id) { edit = BY[id]; const o = S.ov[id] || {}; $('dpn').textContent = `${edit.name} (Nr. ${id})`; $('dph').value = o.h || edit.hex0; $('dpk').value = Math.log2(o.s || 1); $('dpw').hidden = edit.diff < 12; $('dpw').textContent = 'Die Musterfotos von Angelus weichen bei dieser Farbe stark voneinander ab. Hier lohnt sich ein eigenes Foto besonders.'; drawEdit(); $('dp').showModal(); }
