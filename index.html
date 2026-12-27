@@ -61,6 +61,7 @@ section{margin-top:28px}
 #hist button{width:44px;padding:0}
 .rc{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);border-radius:8px;padding:10px 14px;margin-bottom:8px}
 dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);width:min(460px,calc(100vw - 24px));padding:20px}
+dialog[open]{max-height:calc(100dvh - 24px);overflow:auto}#dfpair{height:96px;border-radius:8px;overflow:hidden}#dfpair div{padding:10px 14px}
 dialog::backdrop{background:#0009}
 label.f{display:grid;gap:4px;font-weight:600;font-size:15px}
 .stack{display:grid;gap:14px}
@@ -92,7 +93,7 @@ footer{padding:24px 0 40px}a{color:inherit}
    <div class="row" style="margin-top:12px"><label for="total">Menge</label><input id="total" type="number" inputmode="decimal" min="0.05" step="any"><span>g</span><button data-g="1">1 g</button><button data-g="5">5 g</button><button data-g="10">10 g</button><button data-g="30">30 g</button></div>
    <div class="row" style="margin-top:8px"><label for="step">Waage</label><select id="step"><option value="0.1">0,1 g genau</option><option value="0.01">0,01 g genau</option><option value="0.001">0,001 g genau</option></select><label for="max">Höchstens</label><select id="max"><option value="2">2 Farben</option><option value="3">3 Farben</option><option value="4">4 Farben</option><option value="5">5 Farben</option></select></div>
    <div id="hint" class="note" hidden></div>
-   <div class="row" style="margin-top:14px"><button id="save" class="pri">Rezept speichern</button><button id="copy">Kopieren</button><button id="fix">Testmischung korrigieren</button></div>
+   <div class="row" style="margin-top:14px"><button id="save" class="pri">Rezept speichern</button><button id="copy">Kopieren</button><button id="fix">Passt nicht? Nachbessern</button></div>
   </div></div>
 </div>
 
@@ -106,19 +107,26 @@ footer{padding:24px 0 40px}a{color:inherit}
 <details><summary>Wie genau ist das?</summary>
 <p>Die Mischung wird wie echte Pigmente berechnet (Kubelka-Munk), nicht als Lichtmischung. Die Abweichung ist ein ΔE-2000-Wert: unter 1 sieht man praktisch keinen Unterschied, ab etwa 3 fällt er auf. Sie sagt, wie nah das Rezept im Modell liegt, nicht wie genau die Farbe auf dem Leder wird.</p>
 <p>Die Startfarben sind Näherungen aus den Musterfotos der <a href="https://angelusdirect.com/pages/color-chart">Angelus-Farbkarte</a>. Angelus nennt weder Pigmente noch Farbstärke, deshalb rechnet die App anfangs mit gleicher Stärke pro Gramm. Genauer wird es so: Streiche jede deiner Farben deckend auf, lass sie trocknen, fotografiere sie bei Tageslicht neben weißem Papier, mach den Weißabgleich und übernimm die Farbe über den Stift auf der Farbkarte.</p>
-<p>Mische zuerst eine kleine Probe und vergleiche sie trocken. Mit „Testmischung korrigieren“ rechnet die App aus, was noch dazu muss, und passt auf Wunsch die Farbstärken an.</p></details>
+<p>Mische zuerst eine kleine Probe und vergleiche sie trocken. Mit „Nachbessern“ rechnet die App aus, was noch dazu muss: Du zeigst ihr das Ergebnis und gibst an, wie viel Gramm daliegen. Bei kleinen Mengen zählt jedes Milligramm. Eine größere Gesamtmenge macht Wiegefehler harmloser.</p></details>
 <footer><small>Privates Werkzeug, nicht von Angelus.</small></footer>
 </main>
 
 <dialog id="dp"><div class="stack"><h2 id="dpn"></h2><div id="dps" style="height:80px;border-radius:8px"></div>
  <div class="row"><label for="dph">Echte Farbe</label><input id="dph" style="width:112px" maxlength="7" spellcheck="false"><button type="button" id="dpu">Aus Bild übernehmen</button></div>
  <label class="f" for="dpk"><span>Farbstärke pro Gramm: <span id="dpv"></span></span><input id="dpk" type="range" min="-2" max="2" step="0.05"></label>
- <small>Höher heißt: Schon wenig davon färbt stark. „Testmischung korrigieren“ kann den Wert für dich anpassen.</small><small id="dpw" hidden></small>
+ <small>Höher heißt: Schon wenig davon färbt stark. „Nachbessern“ kann den Wert für dich anpassen.</small><small id="dpw" hidden></small>
  <div class="row"><button class="pri" id="dpo">Übernehmen</button><button id="dpr">Startwerte</button><button id="dpx">Abbrechen</button></div></div></dialog>
 
-<dialog id="df"><div class="stack"><h2>Testmischung korrigieren</h2><p>Rezept genau so gemischt, aufgetragen und getrocknet? Dann gib die Farbe an, die wirklich herauskam.</p>
- <div class="row"><button id="dfp" class="pri">Im Foto antippen</button><span>oder</span><input id="dfh" style="width:112px" maxlength="7" placeholder="#a1b2c3" aria-label="Farbwert der Testmischung" spellcheck="false"><button id="dfg">Berechnen</button></div>
- <div id="dfo"></div><label id="dfl" class="row" hidden><input id="dfm" type="checkbox" checked style="width:22px;min-height:22px;margin:0"><span style="flex:1">Farbstärken für künftige Rezepte vorsichtig anpassen (nur bei gutem Foto)</span></label><div class="row"><button id="dfa" hidden>Als neues Rezept übernehmen</button><button id="dfc">Schließen</button></div></div></dialog>
+<dialog id="df"><div class="stack"><h2>Mischung nachbessern</h2>
+ <p>Zeig der App deine getrocknete Mischung. Sie rechnet aus, was noch dazu muss, egal was du vorher schon von Hand dazugegeben hast.</p>
+ <div class="pair" id="dfpair"><div id="dfz">Wunschfarbe<b></b></div><div id="dfe">Dein Ergebnis<b></b></div></div>
+ <div class="row"><label class="btn pri">Foto öffnen<input id="dff" type="file" accept="image/*" class="vh"></label><button id="dfp">Ergebnis antippen</button><button id="dft">Wunschfarbe antippen</button></div>
+ <small>Am genauesten: Wunschfarbe und Probe zusammen in einem Foto, gleiches Licht, beide trocken. Dann beide antippen.</small>
+ <div class="row"><label for="dfg">Es liegen noch</label><input id="dfg" type="number" inputmode="decimal" min="0.001" step="any"><span>g</span></div>
+ <div class="row"><label for="dfh">Ergebnis als Farbwert</label><input id="dfh" style="width:112px" maxlength="7" placeholder="#a1b2c3" spellcheck="false" autocomplete="off"></div>
+ <div id="dfo" aria-live="polite"></div>
+ <label id="dfl" class="row"><input id="dfm" type="checkbox" style="width:22px;min-height:22px;margin:0"><span style="flex:1">Ich habe genau nach dem Rezept gemischt. Farbstärken daraus lernen.</span></label>
+ <div class="row"><button id="dfa" hidden>Ist drin, neu messen</button><button id="dfc">Schließen</button></div></div></dialog>
 
 <script>
 /* Serie, Nummer, Name, Startfarbe, Abweichung der beiden Hersteller-Muster (Delta E) – abgelesen von angelusdirect.com/pages/color-chart */
@@ -424,24 +432,40 @@ window.PAINTS = [
     return { s: P.map((p, i) => p.s * Math.exp(th[i] - m)), lab: at(th) };
   }
 
-  // Was muss noch dazu? Vorhandenes bleibt im Topf.
-  function addition(have, others, target, step) {
-    const run = extra => {
-      const P = [...have.map(h => h.p), ...extra], g0 = P.map((_, i) => have[i] ? have[i].g : 0), sum = g0.reduce((a, b) => a + b, 0), x = P.map(() => 0);
-      const score = () => dE(mixLab(P, g0.map((v, i) => v + x[i])), target) + 0.6 * x.reduce((a, b) => a + b, 0) / sum;
-      let c = score();
-      for (let st = sum / 2; st > step / 3; st /= 2) for (let r = 0; r < 20; r++) { let hit = false;
-        for (let i = 0; i < x.length; i++) for (const d of [st, -st]) { const o = x[i]; x[i] = Math.max(0, o + d); const y = score(); if (y < c - 1e-6) { c = y; hit = true; } else x[i] = o; }
+  // Was muss noch dazu? Der Topf zählt als eine fertige Farbe mit gemessenem Farbton (pot) und Menge g.
+  // Liefert den besten Vorschlag je Anzahl zugegebener Farben, sparsame Zugaben bevorzugt.
+  function rescue(pot, g, paints, target, max, step) {
+    const cost = (P, x) => dE(mixLab(P, [g, ...x]), target) + 0.6 * x.reduce((a, b) => a + b, 0) / g;
+    const tune = (P, x0) => {
+      let x = x0.slice(), c = cost(P, x);
+      for (let st = g / 4; st > step / 2; st /= 2) for (let r = 0; r < 12; r++) { let hit = false;
+        for (let i = 0; i < x.length; i++) for (const d of [st, -st]) { const o = x[i]; x[i] = Math.max(0, o + d); const y = cost(P, x); if (y < c - 1e-7) { c = y; hit = true; } else x[i] = o; }
+        // gemeinsam ändern, falls zwei Farben nur zusammen helfen
+        if (!hit && x.length > 1) for (const m of [1 + st / g, 1 / (1 + st / g)]) { const y = x.map(v => v * m), k = cost(P, y); if (k < c - 1e-7) { x = y; c = k; hit = true; } }
         if (!hit) break; }
-      const r = x.map(v => Math.round(v / step) * step), w = g0.map((v, i) => v + r[i]);
-      return { items: P.map((p, i) => ({ p, g: r[i] })).filter(i => i.g > 0), e: dE(mixLab(P, w), target), c, hex: mixHex(P, w), all: P.map((p, i) => ({ p, g: w[i] })).filter(i => i.g > 0) };
+      return { x, c };
     };
-    let best = run([]);
-    for (const o of others) { const r = run([o]); if (r.c < best.c - 0.5) best = r; }
-    return best;
+    const GRID = [0.003, 0.01, 0.03, 0.08, 0.2, 0.5, 1.2, 3], out = [];
+    let pool = paints, front = [{ ix: [], x: [] }];
+    for (let n = 1; n <= Math.min(max, paints.length); n++) {
+      const seen = new Map();
+      for (const f of front) pool.forEach((p, j) => {
+        if (f.ix.includes(j)) return; const ix = [...f.ix, j], key = ix.slice().sort((a, b) => a - b).join(), P = [pot, ...ix.map(i => pool[i])];
+        let c = 1e9, x; for (const t of GRID) for (const m of [1, 0.6, 1.6]) { const y = [...f.x.map(v => v * m), t * g], k = cost(P, y); if (k < c) { c = k; x = y; } }
+        const o = seen.get(key); if (!o || c < o.c) seen.set(key, { ix, x, c }); });
+      let L = [...seen.values()].sort((a, b) => a.c - b.c);
+      if (n === 1 && pool.length > 40) { const keep = L.slice(0, 40).map(l => l.ix[0]); pool.forEach((p, j) => { if ((p.id === '005' || p.id === '001') && !keep.includes(j)) keep.push(j); }); L = L.filter(l => keep.includes(l.ix[0])).map(l => ({ ...l, ix: [keep.indexOf(l.ix[0])] })); pool = keep.map(j => pool[j]); }
+      front = L.slice(0, 16).map(l => { const r = tune([pot, ...l.ix.map(i => pool[i])], l.x); return { ix: l.ix, x: r.x, c: r.c }; }).sort((a, b) => a.c - b.c).slice(0, 8);
+      const items = front[0].ix.map((i, k) => ({ p: pool[i], q: Math.round(front[0].x[k] / step) }));
+      const P = [pot, ...items.map(i => i.p)], sc = () => cost(P, items.map(i => i.q * step)); let c = sc();
+      for (let r = 0, go = true; go && r < 20; r++) { go = false; for (const it of items) for (const d of [1, -1]) if (it.q + d >= 0) { it.q += d; const y = sc(); if (y < c - 1e-9) { c = y; go = true; } else it.q -= d; } }
+      const use = items.filter(i => i.q > 0).sort((a, b) => b.q - a.q), w = [g, ...use.map(i => i.q * step)], Q = [pot, ...use.map(i => i.p)];
+      if (use.length === n) out.push({ n, items: use.map(i => ({ p: i.p, g: i.q * step })), e: dE(mixLab(Q, w), target), c, hex: mixHex(Q, w), sum: w.reduce((a, b) => a + b, 0) - g });
+    }
+    return out;
   }
 
-  const api = { hexRgb, rgbHex, hexLin, linHex, lin, enc, hexLab, dE, spectrum, prep, mixLab, mixHex, solve, quantise, learn, addition };
+  const api = { hexRgb, rgbHex, hexLin, linHex, lin, enc, hexLab, dE, spectrum, prep, mixLab, mixHex, solve, quantise, learn, rescue };
   if (typeof module !== 'undefined') module.exports = api; else root.Mix = api;
 })(this);
 </script>
@@ -536,11 +560,11 @@ function at(x, y, done) {
   if (!done) { const n = 15; lx.imageSmoothingEnabled = false; lx.fillStyle = '#888'; lx.fillRect(0, 0, 264, 264); lx.drawImage(src, px - 7, py - 7, n, n, 0, 0, 264, 264);
     lx.lineWidth = 3; lx.strokeStyle = onCol(hex); const s = 264 / n; lx.strokeRect(7 * s, 7 * s, s, s); lx.fillStyle = hex; lx.fillRect(0, 205, 264, 60);
     lp.style.left = Math.max(4, Math.min(cv.clientWidth - 136, x - 66)) + 'px'; lp.style.top = (y > 170 ? y - 165 : y + 45) + 'px'; }
-  if (mode === 'wb') { if (done) { const o = sample(orig.getContext('2d', { willReadFrequently: true }), orig.width, orig.height, px, py, Math.max(5, S.area)); gains = o.map(v => Math.min(6, 0.88 / Math.max(v, 0.01))); setMode(back); back = ''; pick = null; adjust(); draw(); $('imgnote').textContent = mode === 'fix' ? 'Weißabgleich aktiv. Tippe jetzt die Testmischung an.' : 'Weißabgleich aktiv. Tippe jetzt die gewünschte Farbe an.'; } return; }
-  if (mode === 'fix') { if (done) { setMode(''); $('dfh').value = hex; $('df').showModal(); correct(hex); } return; }
+  if (mode === 'wb') { if (done) { const o = sample(orig.getContext('2d', { willReadFrequently: true }), orig.width, orig.height, px, py, Math.max(5, S.area)); gains = o.map(v => Math.min(6, 0.88 / Math.max(v, 0.01))); setMode(back); back = ''; pick = null; adjust(); draw(); $('imgnote').textContent = mode ? 'Weißabgleich aktiv. Tippe jetzt die Stelle an, die oben genannt ist.' : 'Weißabgleich aktiv. Tippe jetzt die gewünschte Farbe an.'; } return; }
+  if (mode === 'fix' || mode === 'goal') { if (done) { const m = mode; setMode(''); if (m === 'fix') { S.pot.seen = hex; $('dfh').value = hex; } else setTarget(hex, true); local(); openFix(); } return; }
   setTarget(hex, done);
 }
-function setMode(m) { mode = m; $('mode').hidden = !m; $('mode').textContent = m === 'wb' ? 'Tippe auf eine Stelle, die in Wirklichkeit weiß ist.' : 'Tippe auf die getrocknete Testmischung.'; $('wb').setAttribute('aria-pressed', m === 'wb'); }
+function setMode(m) { mode = m; $('mode').hidden = !m; $('mode').textContent = m === 'wb' ? 'Tippe auf eine Stelle, die in Wirklichkeit weiß ist.' : m === 'goal' ? 'Tippe auf die Wunschfarbe.' : 'Tippe auf deine getrocknete Mischung.'; $('wb').setAttribute('aria-pressed', m === 'wb'); }
 const ptr = new Map(); let pin = null, moved = false, before = null;
 // Zweiter Finger = Zoom: die vom ersten Finger gewählte Farbe zurücknehmen
 function undoPick() { if (!before) return; const b = before; before = null; pick = b.pick; if (S.target !== b.target || forced !== b.forced) { S.target = b.target; forced = b.forced; fieldsHex(); go(); } draw(); }
@@ -560,7 +584,7 @@ $('wb').onclick = () => { if (mode === 'wb') { setMode(back); back = ''; } else 
 async function open(f) {
   if (!f) return; const u = URL.createObjectURL(f), im = new Image();
   im.onload = () => { setImage(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); $('imgnote').textContent = 'Tippe auf eine Farbe. Für genaue Werte vorher Weißabgleich auf weißes Papier im Bild machen.'; };
-  im.onerror = () => { URL.revokeObjectURL(u); $('imgnote').textContent = 'Dieses Bild lässt sich hier nicht öffnen. Speichere es als JPG oder PNG und versuche es noch einmal.'; };
+  im.onerror = () => { setMode(''); URL.revokeObjectURL(u); $('imgnote').textContent = 'Dieses Bild lässt sich hier nicht öffnen. Speichere es als JPG oder PNG und versuche es noch einmal.'; };
   im.src = u;
 }
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
@@ -618,6 +642,9 @@ function show() {
   $('items').innerHTML = cur.items.map((i, k) => `<div class="it"><i style="background:${i.p.hex}"></i><span>${esc(BY[i.p.id].name)}<small>Nr. ${i.p.id}</small></span><b>${num(pc[k], 1)} %</b><b>${num(i.q * S.step, dec())} g</b></div>`).join('') + `<div class="it sum"><i style="background:${cur.hex}"></i><span>Zusammen</span><b>100 %</b><b>${num(units(), dec())} g</b></div>`;
   const low = cur.items.find(i => i.q < 5);
   if (low && !forced) tip(`Von ${BY[low.p.id].name} brauchst du nur ${num(low.q * S.step, dec())} g. Das ist kaum genau zu wiegen: Misch lieber eine größere Menge an.`);
+  if (cur.items.length > 1) { const er = Math.max(0.003, S.step), P = cur.items.map(i => i.p), w = cur.items.map(i => i.q * S.step), L = M.mixLab(P, w); let mx = 0, wh;
+    P.forEach((p, i) => { const e = M.dE(M.mixLab(P, w.map((v, j) => j === i ? v + er : v)), L); if (e > mx) { mx = e; wh = p; } });
+    if (mx > 1.5) { const need = units() * mx; tip(`Heikel: Schon ${num(er, 3)} g zu viel ${BY[wh.id].name} verändern die Farbe sichtbar. Ab etwa ${num(Math.ceil(need), 0)} g Gesamtmenge fällt so ein Wiegefehler kaum auf.`); } }
   if (cur.items.some(i => BY[i.p.id].t === 'N')) tip('Neonfarben leuchten zusätzlich. Ihre Mischung lässt sich nur grob vorhersagen.');
 }
 function tip(t) { const h = $('hint'); h.textContent = h.hidden ? t : h.textContent + ' ' + t; h.hidden = false; }
@@ -672,24 +699,46 @@ $('dpx').onclick = () => $('dp').close();
 $('dpo').onclick = () => { const h = fixHex($('dph').value) || edit.hex0, s = k2s(+$('dpk').value), o = {}; if (h !== edit.hex0) o.h = h; if (Math.abs(s - 1) > 0.01) o.s = s; setOv(edit.id, o); $('dp').close(); shelf(); go(); };
 function setOv(id, o) { if (Object.keys(o).length) { S.ov[id] = o; save('paints/' + id, o); } else { delete S.ov[id]; save('paints/' + id, null); } }
 
-/* ---------- Testmischung korrigieren ---------- */
-let base = null, fixed = null;
-$('fix').onclick = () => { back = ''; setMode(''); base = cur.items.map(i => ({ id: i.p.id, g: i.q * S.step })); fixed = null; $('dfo').innerHTML = ''; $('dfa').hidden = $('dfl').hidden = true; $('dfh').value = ''; $('df').showModal(); };
-$('dfp').onclick = () => { $('df').close(); setMode('fix'); cv.scrollIntoView({ block: 'center' }); }; $('dfc').onclick = () => $('df').close();
-$('dfg').onclick = () => { const h = fixHex($('dfh').value); if (h) correct(h); else $('dfo').textContent = 'Bitte einen Farbwert wie #a1b2c3 eingeben.'; };
-function correct(seen) {
-  const tl = M.hexLab(S.target), sl = M.hexLab(seen), off = M.dE(sl, tl), have = base.map(b => ({ p: ready(BY[b.id]), g: b.g }));
-  if (off < 1) { $('dfo').textContent = `Passt schon: Die Probe weicht nur ΔE ${num(off, 1)} vom Ziel ab.`; $('dfa').hidden = $('dfl').hidden = true; return; }
-  const l = M.learn(have.map(h => h.p), have.map(h => h.g), sl); have.forEach((h, i) => h.p.s = l.s[i]);
-  // Rest, den die Farbstärken nicht erklären, als Versatz berücksichtigen
-  const goal = tl.map((v, i) => v - (sl[i] - l.lab[i])), others = S.owned.filter(i => BY[i] && !base.some(b => b.id === i)).map(i => ready(BY[i])), r = M.addition(have, others, goal, S.step);
-  fixed = { r, goal, s: have.map(h => [h.p.id, h.p.s]) };
-  const sum = r.items.reduce((a, i) => a + i.g, 0);
-  $('dfo').innerHTML = `<div class="pair" style="height:84px;border-radius:8px;overflow:hidden"><div style="background:${S.target};color:${onCol(S.target)}">Ziel</div><div style="background:${seen};color:${onCol(seen)}">Probe, ΔE ${num(off, 1)}</div></div>` + (r.items.length ? `<h3 style="margin:14px 0 2px">In den Topf noch dazu</h3>` + r.items.map(i => `<div class="it" style="grid-template-columns:34px minmax(0,1fr) 92px"><i style="background:${i.p.hex}"></i><span>${esc(BY[i.p.id].name)}<small>Nr. ${i.p.id}</small></span><b>+${num(i.g, dec())} g</b></div>`).join('') + `<p style="margin-top:10px">Danach voraussichtlich ΔE ${num(r.e, 1)}. Gilt für die ganzen ${num(base.reduce((a, b) => a + b.g, 0), dec())} g; es kommen ${num(sum, dec())} g dazu.</p>` : '<p>Mit deinen Farben lässt sich diese Probe durch Zugeben nicht verbessern. Neu anmischen hilft mehr.</p>');
-  $('dfa').hidden = $('dfl').hidden = !r.items.length;
+/* ---------- Mischung nachbessern ----------
+   S.pot = { g: Gramm im Topf, seen: gemessene Farbe, s: Farbstärke des Gemischs, base: Rezept (nur solange nichts dazukam) } */
+let plan = [], ps = 0;
+$('fix').onclick = () => {
+  back = ''; setMode(''); const W = cur.items.reduce((a, i) => a + i.q, 0);
+  S.pot = { g: +units().toFixed(3), seen: '', s: cur.items.reduce((a, i) => a + i.q * i.p.s, 0) / W, base: cur.items.map(i => ({ id: i.p.id, g: i.q * S.step })) };
+  $('dfg').value = S.pot.g; $('dfh').value = ''; $('dfm').checked = false; openFix();
+};
+function openFix() { if (!$('df').open) $('df').showModal(); rescue(); if (S.pot.seen) $('dfpair').scrollIntoView({ block: 'start' }); }
+const pickFor = m => { $('df').close(); back = ''; setMode(m); cv.scrollIntoView({ block: 'center' }); };
+$('dfp').onclick = () => pickFor('fix'); $('dft').onclick = () => pickFor('goal'); $('dfc').onclick = () => $('df').close();
+$('dff').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { pickFor('fix'); open(f); } };
+$('dfg').oninput = e => { const v = parseFloat(e.target.value.replace(',', '.')); S.pot.g = v > 0 && v <= 5000 ? v : 0; rescue(); };
+$('dfh').oninput = e => { S.pot.seen = fixHex(e.target.value) || ''; rescue(); }; $('dfm').onchange = () => rescue();
+function rescue() {
+  const P = S.pot, z = $('dfz'), r = $('dfe'), o = $('dfo'); z.style.background = S.target; z.style.color = onCol(S.target); z.querySelector('b').textContent = S.target;
+  r.style.background = P.seen || 'var(--bg)'; r.style.color = P.seen ? onCol(P.seen) : 'var(--ink)'; r.querySelector('b').textContent = P.seen || 'noch offen';
+  $('dfl').hidden = !P.base || !P.seen; $('dfa').hidden = true; plan = []; P.learn = null;
+  if (!P.seen) { o.textContent = ''; return; } if (!P.g) { o.textContent = 'Gib an, wie viel Gramm daliegen.'; return; }
+  const tl = M.hexLab(S.target), off = M.dE(M.hexLab(P.seen), tl); let own = S.owned.filter(i => BY[i]).map(i => ready(BY[i])), ks = P.s;
+  if (P.base && $('dfm').checked) { const h = P.base.filter(b => BY[b.id]).map(b => ({ p: ready(BY[b.id]), g: b.g })), l = M.learn(h.map(x => x.p), h.map(x => x.g), M.hexLab(P.seen));
+    P.learn = h.map((x, i) => [x.p.id, Math.min(4, Math.max(0.25, Math.sqrt(x.p.s * l.s[i])))]); const m = Object.fromEntries(P.learn); own.forEach(p => { if (m[p.id]) p.s = m[p.id]; });
+    ks = h.reduce((a, x) => a + x.g * m[x.p.id], 0) / h.reduce((a, x) => a + x.g, 0); }
+  if (off < 1) { o.innerHTML = `<p><b>Passt.</b> Dein Ergebnis weicht nur ΔE ${num(off, 1)} ab, das sieht man praktisch nicht.</p>`; return; }
+  plan = M.rescue(M.prep('topf', P.seen, ks), P.g, own, tl, 3, S.step).filter(x => x.e < off - 0.3); plan = plan.filter((x, i) => !plan.slice(0, i).some(y => y.e <= x.e + 0.1));
+  P.off = off; P.ks = ks; const sc = x => x.e + 0.35 * x.n + 0.6 * x.sum / P.g; ps = 0; plan.forEach((x, i) => { if (sc(x) < sc(plan[ps])) ps = i; }); showPlan();
 }
-$('dfa').onclick = () => { if ($('dfm').checked) for (const [id, s] of fixed.s) { const o = S.ov[id]?.s || 1; setOv(id, { ...(S.ov[id] || {}), s: Math.min(4, Math.max(0.25, Math.sqrt(o * s))) }); } const t = fixed.r.all.reduce((a, i) => a + i.g, 0);
-  forced = fixed.r.all.map(i => ({ id: i.p.id, g: i.g, s: i.p.s })); forced.goal = fixed.goal; S.total = +t.toFixed(3); saveSet('total'); fields(); shelf(); calc(); $('df').close(); };
+function showPlan() {
+  const P = S.pot, o = $('dfo'), x = plan[ps]; $('dfa').hidden = !x;
+  if (!x) { o.innerHTML = `<p>Die Abweichung ist ΔE ${num(P.off, 1)}. Mit deinen ausgewählten Farben wird es durch Zugeben nicht besser. Wähle weitere Farben aus oder misch neu an.</p>`; return; }
+  const d = dec(), low = x.items.find(i => i.g < 5 * S.step);
+  o.innerHTML = (plan.length > 1 ? `<div class="row" style="margin-bottom:10px">${plan.map((y, i) => `<button data-p="${i}" aria-pressed="${i === ps}">${y.n} ${y.n > 1 ? 'Farben' : 'Farbe'} · ΔE ${num(y.e, 1)}</button>`).join('')}</div>` : '')
+    + `<h3>Gib noch dazu</h3>` + x.items.map(i => `<div class="it" style="grid-template-columns:34px minmax(0,1fr) auto"><i style="background:${i.p.hex}"></i><span>${esc(BY[i.p.id].name)}<small>Nr. ${i.p.id}</small></span><b>+${num(i.g, d)} g</b></div>`).join('')
+    + `<div class="it sum" style="grid-template-columns:34px minmax(0,1fr) auto"><i style="background:${x.hex}"></i><span>Danach im Topf<small>Abweichung von ΔE ${num(P.off, 1)} auf etwa ${num(x.e, 1)}</small></span><b>${num(P.g + x.sum, d)} g</b></div>`
+    + (x.sum > 4 * P.g ? `<p class="note">So viel Zugabe lohnt sich kaum. Misch die Farbe lieber neu an.</p>` : x.sum > P.g ? `<p class="note">Das ist viel Zugabe. Sparsamer: Nimm nur einen Teil der Mischung, trag oben dessen Gramm ein und bessere den nach.</p>` : low ? `<p class="note">${num(low.g, d)} g ${esc(BY[low.p.id].name)} sind kaum genau zu wiegen. Tupf davon lieber mit einem Zahnstocher in kleinen Schritten dazu und vergleiche.</p>` : `<p class="note">Gib erst etwa zwei Drittel davon dazu, rühr um und vergleiche trocken. Zu viel lässt sich schwer zurückholen.</p>`);
+}
+$('dfo').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { ps = +b.dataset.p; showPlan(); } };
+$('dfa').onclick = () => { const P = S.pot, x = plan[ps]; if (P.learn) { for (const [id, s] of P.learn) setOv(id, { ...(S.ov[id] || {}), s }); shelf(); go(); }
+  P.s = (P.g * P.ks + x.items.reduce((a, i) => a + i.g * i.p.s, 0)) / (P.g + x.sum); P.g = +(P.g + x.sum).toFixed(3); P.seen = ''; P.base = null; $('dfm').checked = false; $('dfg').value = P.g; $('dfh').value = ''; local(); rescue();
+  $('dfo').textContent = 'Umrühren, Probe trocknen lassen und dann das neue Ergebnis zeigen. Falls du nicht alles zugegeben hast, passe die Gramm oben an.'; };
 
 /* ---------- Gespeicherte Rezepte ---------- */
 $('save').onclick = e => { const id = 'r' + Date.now().toString(36), near = ALL.map(p => [M.dE(M.hexLab(p.hex0), M.hexLab(S.target)), p.name]).sort((a, b) => a[0] - b[0])[0][1];
